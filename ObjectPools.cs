@@ -9,8 +9,6 @@ namespace PoolKit;
 /// </summary>
 public partial class ObjectPools : Node
 {
-    [Export] public bool EnableDebug { get; set; } = true;
-
     // Initial budget (tunable via [Export]). Pre-warmed on demand via prewarm_all().
     [Export] public int ParticleBudget { get; set; } = 200;
 
@@ -154,6 +152,12 @@ public abstract class Pool<T> where T : Node
     public void Release(Node node)
     {
         if (node is not T typed) return;
+
+        // Double-release guard: releasing a node that is already sitting idle would
+        // push it onto the idle stack a second time, letting Acquire() hand the
+        // same node out to two callers simultaneously.
+        if (_idle.Contains(typed)) return;
+
         if (typed is IPoolable poolable) poolable.Reset();
         typed.ProcessMode = Node.ProcessModeEnum.Disabled;
 
