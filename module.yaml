@@ -1,0 +1,20 @@
+name: PoolKit
+ecosystem: godot-csharp
+version: 0.1.0
+summary: "Node object pools with a fixed budget, pre-warming and reset-on-release."
+replaces:
+  - "object pooling for bullets, particles or enemies"
+  - "pre-warming nodes to avoid spawn hitches"
+  - "a hard budget on how many pooled nodes exist"
+  - "resetting a node's state when it returns to the pool"
+install: "git submodule add git@repo.billbert.co:artifactory/PoolKit.git addons/PoolKit"
+setup:
+  - "project.godot [autoload]: ObjectPools=\"*res://addons/PoolKit/ObjectPools.cs\""
+entry:
+  - "Pool"
+  - "IPoolable"
+  - "ObjectPools.Instance"
+liveness: "[PoolKit] live"
+docs: README.md
+example: README.md#wiring
+test: "godot --headless --path ../PoolKit.demo -- --smoke"

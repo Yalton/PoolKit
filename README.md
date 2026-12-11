@@ -15,25 +15,64 @@ scene) per-spawn. Dependency-free — only `using Godot` / `System`.
 
 ## Install
 
-The repository is private, so whoever installs it needs access to
-`repo.billbert.co`.
-
-As a submodule, if you want `git pull` to bring updates:
-
 ```bash
-git submodule add git@repo.billbert.co:yalt/PoolKit.git addons/PoolKit
+git submodule add git@repo.billbert.co:artifactory/PoolKit.git addons/PoolKit
 ```
 
-Or copy the folder into `res://addons/PoolKit/`. There is no build step and no
-dependencies, so a plain copy works exactly as well and is easier to edit in
-place — which the porting caveats below assume you may want to.
+Submodule only: do not copy or edit the kit's files. If you already committed the
+folder inline, `git rm -r --cached addons/PoolKit` first; `git submodule add`
+refuses a path that is already in the index.
 
-If you already committed the folder inline, `git rm -r --cached addons/PoolKit`
-first; `git submodule add` refuses a path that is already in the index.
+## Wiring
+
+Register the autoload in `project.godot`:
+
+```ini
+[autoload]
+ObjectPools="*res://addons/PoolKit/ObjectPools.cs"
+```
+
+Then subclass `Pool<T>` for anything you spawn often, and reuse instead of
+freeing:
+
+```csharp
+using Godot;
+using PoolKit;
+
+public partial class Spawner : Node
+{
+    private sealed class BulletPool : Pool<Node3D>
+    {
+        public BulletPool(Node owner, int budget) : base(owner, budget) { }
+        protected override Node3D _Create() => new Node3D();
+    }
+
+    private BulletPool _bullets = null!;
+
+    public override void _Ready()
+    {
+        // The ObjectPools autoload already printed "[PoolKit] live".
+        _bullets = new BulletPool(owner: this, budget: 32);
+        _bullets.PreWarm();
+    }
+
+    public void Fire()
+    {
+        var b = _bullets.Acquire();
+        if (b is null) return;   // budget exhausted
+        AddChild(b);
+        RemoveChild(b);
+        _bullets.Release(b);
+    }
+}
+```
+
+Running the game prints `[PoolKit] live` once, when the autoload enters the
+tree.
 
 ## Setup
 
-1. Copy/clone this folder to `res://addons/PoolKit/`.
+1. Install the submodule (see Install).
 2. Register the autoload **script-first** (a single `Node`, no scene):
    ```ini
    [autoload]

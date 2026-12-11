@@ -29,6 +29,7 @@ public partial class ObjectPools : Node
     public override void _EnterTree()
     {
         Instance = this;
+        GD.Print("[PoolKit] live");
         base._EnterTree();
     }
 
